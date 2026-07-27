@@ -45,7 +45,8 @@ def muat_tugas():
     try:
         with open(FILE_TASK, "r", encoding="utf-8") as file:
             for baris in file.readlines():
-                daftar.append(baris.strip())
+                if baris.strip():
+                    daftar.append(baris.strip())
     except FileNotFoundError:
         pass
     return daftar
@@ -144,13 +145,12 @@ with st.sidebar:
     
     st.markdown("---")
     st.subheader("📌 Menu Utama")
-    # To-Do List diletakkan paling depan agar menjadi halaman default/utama saat web dibuka
     menu = st.radio("Pilih Tampilan:", ["📝 To-Do List", "📖 Catatan Mengaji", "📅 Jadwal Harian", "💰 My Mine Gw"])
     
     st.markdown("---")
     st.caption("⚡ **Ringkasan Cepat**")
     st.write(f"• Tugas Tersisa: **{len(st.session_state.daftar_tugas)}**")
-    st.write(f"• Total Terakhir Mengaji: **{len(st.session_state.daftar_mengaji)} Entri**")
+    st.write(f"• Catatan Mengaji: **{len(st.session_state.daftar_mengaji)}**")
     st.write(f"• Total Agenda: **{len(st.session_state.daftar_jadwal)}**")
 
 
@@ -163,14 +163,14 @@ if menu == "📝 To-Do List":
     with st.container(border=True):
         st.subheader("➕ Tambah Tugas Baru")
         with st.form("form_tugas", clear_on_submit=True):
-            col_input, col_btn = st.columns([0.8, 0.2])
+            col_input, col_btn = st.columns([0.75, 0.25])
             tugas_baru = col_input.text_input("Aktivitas yang akan dilakukan:")
             tombol_tambah = col_btn.form_submit_button("Simpan Tugas", use_container_width=True)
 
-            if tombol_tambah and tugas_baru:
-                st.session_state.daftar_tugas.append(tugas_baru)
+            if tombol_tambah and tugas_baru.strip():
+                st.session_state.daftar_tugas.append(tugas_baru.strip())
                 simpan_tugas(st.session_state.daftar_tugas)
-                st.success(f"Tugas '{tugas_baru}' berhasil ditambahkan!")
+                st.success("Tugas berhasil ditambahkan!")
                 st.rerun()
 
     st.write("")
@@ -181,10 +181,10 @@ if menu == "📝 To-Do List":
     else:
         for index, tugas in enumerate(st.session_state.daftar_tugas):
             with st.container(border=True):
-                col1, col2 = st.columns([0.9, 0.1])
+                col1, col2 = st.columns([0.85, 0.15])
                 col1.markdown(f"**{index + 1}.** {tugas}")
 
-                if col2.button("🗑️", key=f"del_{index}"):
+                if col2.button("🗑️", key=f"del_tgs_{index}"):
                     st.session_state.daftar_tugas.pop(index)
                     simpan_tugas(st.session_state.daftar_tugas)
                     st.rerun()
@@ -194,8 +194,7 @@ if menu == "📝 To-Do List":
 # MENU 2: CATATAN MENGAJI
 # ==========================================
 elif menu == "📖 Catatan Mengaji":
-    st.title("📖 iqra'")
-    st.caption("Simpan bacaan terakhirmu agar tidak lupa besok!")
+    st.title("📖 Tracker Mengaji / Tilawah")
 
     if st.session_state.daftar_mengaji:
         terakhir = st.session_state.daftar_mengaji[-1]
@@ -208,7 +207,7 @@ elif menu == "📖 Catatan Mengaji":
             if terakhir["ket"] != "-":
                 st.info(f"💡 **Catatan:** {terakhir['ket']}")
     else:
-        st.info("Belum ada data bacaan. Yuk mulai catat bacaan pertama kamu!")
+        st.info("Belum ada data bacaan.")
 
     st.write("")
 
@@ -220,23 +219,23 @@ elif menu == "📖 Catatan Mengaji":
             ayat = col_b.number_input("Sampai Ayat ke-:", min_value=1, value=1, step=1)
             juz = col_c.number_input("Juz ke-:", min_value=1, max_value=30, value=1, step=1)
             
-            keterangan = st.text_input("Catatan Tambahan (opsional):", placeholder="Contoh: Lanjut besok ba'da Subuh")
+            keterangan = st.text_input("Catatan Tambahan (opsional):")
             tombol_simpan = st.form_submit_button("💾 Simpan Bacaan", use_container_width=True)
 
-            if tombol_simpan and surah:
+            if tombol_simpan and surah.strip():
                 data_baru = {
-                    "surah": surah,
+                    "surah": surah.strip(),
                     "ayat": str(ayat),
                     "juz": str(juz),
-                    "ket": keterangan if keterangan else "-"
+                    "ket": keterangan.strip() if keterangan.strip() else "-"
                 }
                 st.session_state.daftar_mengaji.append(data_baru)
                 simpan_mengaji(st.session_state.daftar_mengaji)
-                st.success("Catatan bacaan mengaji berhasil disimpan!")
+                st.success("Catatan mengaji disimpan!")
                 st.rerun()
 
     st.write("")
-    st.subheader("📜 Riwayat Bacaan")
+    st.subheader("📜 Riwayat Mengaji")
 
     if not st.session_state.daftar_mengaji:
         st.caption("Belum ada riwayat bacaan.")
@@ -259,7 +258,6 @@ elif menu == "📖 Catatan Mengaji":
 # ==========================================
 elif menu == "📅 Jadwal Harian":
     st.title("📅 Manajemen Jadwal & Waktu")
-    st.caption("Atur ritme harianmu antara kuliah, kerja, dan waktu pribadi.")
 
     with st.container(border=True):
         st.subheader("➕ Tambah Agenda Baru")
@@ -272,37 +270,33 @@ elif menu == "📅 Jadwal Harian":
             jam_mulai = col_jam1.time_input("Jam Mulai:")
             jam_selesai = col_jam2.time_input("Jam Selesai:")
             
-            kegiatan = st.text_input("Nama Kegiatan/Mata Kuliah/Shift Kerja:", placeholder="Contoh: Pemrograman Web / Shift Pagi")
+            kegiatan = st.text_input("Nama Kegiatan/Mata Kuliah/Shift Kerja:")
             tombol_jadwal = st.form_submit_button("💾 Simpan Jadwal", use_container_width=True)
 
-            if tombol_jadwal and kegiatan:
+            if tombol_jadwal and kegiatan.strip():
                 data_baru = {
                     "hari": hari,
                     "jam_mulai": jam_mulai.strftime("%H:%M"),
                     "jam_selesai": jam_selesai.strftime("%H:%M"),
                     "kategori": kategori,
-                    "kegiatan": kegiatan
+                    "kegiatan": kegiatan.strip()
                 }
                 st.session_state.daftar_jadwal.append(data_baru)
                 simpan_jadwal(st.session_state.daftar_jadwal)
-                st.success(f"Jadwal '{kegiatan}' berhasil disimpan!")
+                st.success("Jadwal disimpan!")
                 st.rerun()
 
     st.write("")
-    st.subheader("📆 Agenda Mingguan Kamu")
+    st.subheader("📆 Agenda Mingguan")
 
     hari_dipilih = st.radio(
-        "Pilih Hari untuk Dilihat:", 
+        "Pilih Hari:", 
         ["Semua", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"],
         horizontal=True
     )
 
-    jadwal_tampil = st.session_state.daftar_jadwal
-    if hari_dipilih != "Semua":
-        jadwal_tampil = [j for j in st.session_state.daftar_jadwal if j["hari"] == hari_dipilih]
-
-    if not jadwal_tampil:
-        st.info("Belum ada jadwal untuk hari ini.")
+    if not st.session_state.daftar_jadwal:
+        st.info("Belum ada jadwal.")
     else:
         for idx, item in enumerate(st.session_state.daftar_jadwal):
             if hari_dipilih == "Semua" or item["hari"] == hari_dipilih:
@@ -352,7 +346,7 @@ elif menu == "💰 My Mine Gw":
                     "jenis": jenis,
                     "kategori": kategori,
                     "nominal": nominal,
-                    "ket": keterangan if keterangan else "-"
+                    "ket": keterangan.strip() if keterangan.strip() else "-"
                 }
                 st.session_state.daftar_adalah.append(data_baru)
                 save_adalah(st.session_state.daftar_adalah)
